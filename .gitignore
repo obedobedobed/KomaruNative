@@ -1,0 +1,48 @@
+
+# Build output
+bin/
+obj/
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rm/
+[Aa]rm64/
+
+# .NET
+*.user
+*.suo
+*.cache
+*.pdb
+*.dll
+*.apk
+*.aab
+*.apks
+*.dex
+*.class
+
+# Android
+.cxx/
+.externalNativeBuild/
+captures/
+*.jks
+*.keystore
+
+# IDE
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Run Script
+run.sh
