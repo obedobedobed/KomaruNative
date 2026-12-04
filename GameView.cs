@@ -29,6 +29,22 @@ public class GameView : View
     private float restartButtonTop;
     private float restartButtonBottom;
 
+    private const float RESUME_BUTTON_SIZE_X = 300f;
+    private const float RESUME_BUTTON_SIZE_Y = 140f;
+    private const float RESUME_BUTTON_CENTER_OFFSET = 400f;
+    private float resumeButtonLeft;
+    private float resumeButtonRight;
+    private float resumeButtonTop;
+    private float resumeButtonBottom;
+
+    private const float PAUSE_BUTTON_SIZE_X = 140f;
+    private const float PAUSE_BUTTON_SIZE_Y = 140f;
+    private const float PAUSE_BUTTON_BOUNDS_OFFSET = 30f;
+    private float pauseButtonLeft;
+    private float pauseButtonRight;
+    private float pauseButtonTop;
+    private float pauseButtonBottom;
+
     private int coinsCollected = 0;
     private float currentCoinX;
     private float currentCoinY;
@@ -38,7 +54,9 @@ public class GameView : View
     private Color rainbow;
     private Stopwatch time;
     private float lastTime;
-    private bool gameOver;
+    private bool gameOver = false;
+    private bool pause = false;
+    private bool viewPause = false;
 
     private readonly Paint paint = new()
     {
@@ -67,7 +85,7 @@ public class GameView : View
             (byte)((MathF.Sin(totalTime * 2 + 4) * 0.5f + 0.5f) * 255)
         );
 
-        if (!gameOver)
+        if (!gameOver && !pause)
         {
             playerX += velocityX * deltaTime;
             playerY += velocityY * deltaTime;
@@ -139,6 +157,11 @@ public class GameView : View
 
     private void GameLoop()
     {
+        if (viewPause)
+        {
+            return;
+        }
+
         Update();
 
         PostInvalidateDelayed(16);
@@ -155,6 +178,16 @@ public class GameView : View
         restartButtonRight = Width / 2 + RESTART_BUTTON_SIZE_X / 2;
         restartButtonTop = Height / 2 + RESTART_BUTTON_CENTER_OFFSET - RESTART_BUTTON_SIZE_Y / 2;
         restartButtonBottom = Height / 2 + RESTART_BUTTON_CENTER_OFFSET + RESTART_BUTTON_SIZE_Y / 2;
+
+        resumeButtonLeft = Width / 2 - RESUME_BUTTON_SIZE_X / 2;
+        resumeButtonRight = Width / 2 + RESUME_BUTTON_SIZE_X / 2;
+        resumeButtonTop = Height / 2 + RESUME_BUTTON_CENTER_OFFSET - RESUME_BUTTON_SIZE_Y / 2;
+        resumeButtonBottom = Height / 2 + RESUME_BUTTON_CENTER_OFFSET + RESUME_BUTTON_SIZE_Y / 2;
+
+        pauseButtonLeft = Width - PAUSE_BUTTON_SIZE_X - PAUSE_BUTTON_BOUNDS_OFFSET;
+        pauseButtonRight = Width - PAUSE_BUTTON_BOUNDS_OFFSET;
+        pauseButtonTop = PAUSE_BUTTON_BOUNDS_OFFSET;
+        pauseButtonBottom = PAUSE_BUTTON_SIZE_Y + PAUSE_BUTTON_BOUNDS_OFFSET;
     }
 
     public override bool OnTouchEvent(MotionEvent? e)
@@ -164,7 +197,7 @@ public class GameView : View
             return false;
         }
 
-        if (!gameOver)
+        if (!gameOver && !pause)
         {
             switch (e?.Action)
             {
@@ -186,6 +219,18 @@ public class GameView : View
                     velocityY = 0;
                     break;
             }
+
+            if (e?.Action == MotionEventActions.Down)
+            {
+                float touchX = e.GetX();
+                float touchY = e.GetY();
+
+                if (touchX > pauseButtonLeft && touchX < pauseButtonRight &&
+                    touchY > pauseButtonTop && touchY < pauseButtonBottom)
+                {
+                    Pause();
+                }
+            }
         }
         else
         {
@@ -193,24 +238,36 @@ public class GameView : View
             {
                 float touchX = e.GetX();
                 float touchY = e.GetY();
-                if (touchX > restartButtonLeft && touchX < restartButtonRight &&
-                    touchY > restartButtonTop && touchY < restartButtonBottom)
+
+                if (gameOver)
                 {
-                    playerX = Width / 2;
-                    playerY = Height / 2;
-                    velocityX = 0;
-                    velocityY = 0;
-                    playerRadius = 60f;
-                    playerSpeed = 300f;
+                    if (touchX > restartButtonLeft && touchX < restartButtonRight &&
+                        touchY > restartButtonTop && touchY < restartButtonBottom)
+                    {
+                        playerX = Width / 2;
+                        playerY = Height / 2;
+                        velocityX = 0;
+                        velocityY = 0;
+                        playerRadius = 60f;
+                        playerSpeed = 300f;
 
-                    enemyX = 0;
-                    enemyY = 0;
-                    enemyRadius = 70f;
-                    enemySpeed = 150f;
+                        enemyX = 0;
+                        enemyY = 0;
+                        enemyRadius = 70f;
+                        enemySpeed = 150f;
 
-                    coinsCollected = 0;
-                    coinAvaible = false;
-                    gameOver = false;
+                        coinsCollected = 0;
+                        coinAvaible = false;
+                        gameOver = false;
+                    }
+                }
+                else if (pause)
+                {
+                    if (touchX > resumeButtonLeft && touchX < resumeButtonRight &&
+                        touchY > resumeButtonTop && touchY < resumeButtonBottom)
+                    {
+                        Resume();
+                    }
                 }
             }
         }
@@ -259,6 +316,58 @@ public class GameView : View
             canvas.DrawText("Restart", Width / 2, Height / 2 + RESTART_BUTTON_CENTER_OFFSET + restartButtonTextBounds.Height() / 2, paint);
         }
 
+        if (pause)
+        {
+            paint.Color = new Color(0, 0, 0, 200);
+            canvas.DrawRect(0, 0, Width, Height, paint);
+            paint.Color = new Color(255, 255, 255);
+            paint.TextAlign = Paint.Align.Center;
+            canvas.DrawText("Pause...", Width / 2, Height / 2 + paint.Ascent(), paint);
+            paint.Color = new Color(0, 51, 179);
+            canvas.DrawRoundRect(resumeButtonLeft, resumeButtonTop, resumeButtonRight, resumeButtonBottom, 50, 50, paint);
+            paint.Color = new Color(255, 255, 255);
+            var resumeButtonTextBounds = new Rect();
+            paint.GetTextBounds("Resume", 0, "Resume".Length, resumeButtonTextBounds);
+            canvas.DrawText("Resume", Width / 2, Height / 2 + RESUME_BUTTON_CENTER_OFFSET + resumeButtonTextBounds.Height() / 2, paint);
+        }
+
+        if (!gameOver && !pause)
+        {
+            paint.Color = new Color(0, 51, 179);
+            canvas.DrawRoundRect(pauseButtonLeft, pauseButtonTop, pauseButtonRight, pauseButtonBottom, 50, 50, paint);
+            paint.Color = new Color(255, 255, 255);
+            paint.TextAlign = Paint.Align.Center;
+            float textSizeDefault = paint.TextSize;
+            paint.TextSize = 120;
+            var pauseButtonTextBounds = new Rect();
+            paint.GetTextBounds("||", 0, "||".Length, pauseButtonTextBounds);
+            canvas.DrawText("||", Width - PAUSE_BUTTON_BOUNDS_OFFSET - PAUSE_BUTTON_SIZE_X / 2,
+                PAUSE_BUTTON_BOUNDS_OFFSET + PAUSE_BUTTON_SIZE_Y / 2 + pauseButtonTextBounds.Height() / 2 - 10, paint);
+            paint.TextSize = textSizeDefault;
+        }
+
         GameLoop();
+    }
+
+    public void Pause()
+    {
+        pause = true;
+    }
+
+    public void Resume()
+    {
+        pause = false;
+    }
+
+    public void PauseView()
+    {
+        viewPause = true;
+    }
+
+    public void ResumeView()
+    {
+        viewPause = false;
+        lastTime = (float)time.Elapsed.TotalSeconds;
+        Invalidate();
     }
 }
