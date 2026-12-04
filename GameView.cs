@@ -13,11 +13,13 @@ public class GameView : View
     private float velocityY;
     private float playerRadius = 60f;
     private float playerSpeed = 300f;
+    private Bitmap? playerSprite;
 
     private float enemyX;
     private float enemyY;
     private float enemyRadius = 70f;
     private float enemySpeed = 150f;
+    private Bitmap? enemySprite;
 
     private const float RESTART_BUTTON_SIZE_X = 300f;
     private const float RESTART_BUTTON_SIZE_Y = 140f;
@@ -48,6 +50,9 @@ public class GameView : View
     {
         SetBackgroundColor(Color.Rgb(20, 24, 32));
         time = Stopwatch.StartNew();
+
+        playerSprite = BitmapFactory.DecodeResource(Resources, Resource.Drawable.player);
+        enemySprite = BitmapFactory.DecodeResource(Resources, Resource.Drawable.enemy);
     }
 
     private void Update()
@@ -121,7 +126,7 @@ public class GameView : View
 
         if (playerY + playerRadius > Height)
         {
-            playerY = Height - playerRadius;;
+            playerY = Height - playerRadius;
             velocityY = 0;
         }
 
@@ -217,10 +222,20 @@ public class GameView : View
     {
         base.OnDraw(canvas);
 
-        paint.Color = rainbow;
-        canvas.DrawCircle(playerX, playerY, playerRadius, paint);
-        paint.Color = new Color(255, 0, 0);
-        canvas.DrawCircle(enemyX, enemyY, enemyRadius, paint);
+        paint.Color = new Color(255, 255, 255);
+
+        if (playerSprite != null)
+        {
+            var rect = new RectF(playerX - playerRadius, playerY - playerRadius, playerX + playerRadius, playerY + playerRadius);
+            canvas.DrawBitmap(playerSprite, null, rect, paint);
+        }
+
+        if (enemySprite != null)
+        {
+            var rect = new RectF(enemyX - enemyRadius, enemyY - enemyRadius, enemyX + enemyRadius, enemyY + enemyRadius);
+            canvas.DrawBitmap(enemySprite, null, rect, paint);
+        }
+
         paint.Color = new Color(255, 255, 0);
         canvas.DrawCircle(currentCoinX, currentCoinY, coinRadius, paint);
 
