@@ -14,6 +14,12 @@ public class GameView : View
     private float playerRadius = 60f;
     private float playerSpeed = 300f;
     private Bitmap? playerSprite;
+    private Stopwatch playerDeathBlinkTimer = Stopwatch.StartNew();
+    private bool playerDeathBlink;
+    private const float PLAYER_GLOW_SIZE_MIN = 20;
+    private const float PLAYER_GLOW_SIZE_MAX = 30;
+    private float playerGlowSize = PLAYER_GLOW_SIZE_MIN;
+    private bool playerGlowSizeScalingUp = true;
 
     private float enemyX;
     private float enemyY;
@@ -51,10 +57,13 @@ public class GameView : View
     private bool coinAvaible = false;
     private float coinRadius = 40f;
     private Bitmap? coinSprite;
+    private float coinWidthScale = 1f;
+    private bool coinWidthScalingUp = false;
 
     private Color rainbow;
     private Stopwatch time;
     private float lastTime;
+    private float roundTime;
     private bool gameOver = false;
     private bool pause = false;
     private bool viewPause = false;
@@ -124,6 +133,51 @@ public class GameView : View
             {
                 coinsCollected++;
                 coinAvaible = false;
+            }
+
+            roundTime += deltaTime;
+        }
+
+        if (gameOver)
+        {
+            if (playerDeathBlinkTimer.Elapsed.TotalSeconds >= 0.5)
+            {
+                playerDeathBlink = !playerDeathBlink;
+                playerDeathBlinkTimer.Restart();
+            }
+        }
+
+        if (playerGlowSizeScalingUp)
+        {
+            playerGlowSize += 25 * deltaTime;
+            if (playerGlowSize >= PLAYER_GLOW_SIZE_MAX)
+            {
+                playerGlowSizeScalingUp = false;
+            }
+        }
+        else
+        {
+            playerGlowSize -= 25 * deltaTime;
+            if (playerGlowSize <= PLAYER_GLOW_SIZE_MIN)
+            {
+                playerGlowSizeScalingUp = true;
+            }
+        }
+
+        if (coinWidthScalingUp)
+        {
+            coinWidthScale += 2.5f * deltaTime;
+            if (coinWidthScale >= 1f)
+            {
+                coinWidthScalingUp = false;
+            }
+        }
+        else
+        {
+            coinWidthScale -= 2.5f * deltaTime;
+            if (coinWidthScale <= 0f)
+            {
+                coinWidthScalingUp = true;
             }
         }
 
@@ -254,6 +308,7 @@ public class GameView : View
                         velocityY = 0;
                         playerRadius = 60f;
                         playerSpeed = 300f;
+                        playerDeathBlink = false;
 
                         enemyX = 0;
                         enemyY = 0;
@@ -261,6 +316,7 @@ public class GameView : View
                         enemySpeed = 150f;
 
                         coinsCollected = 0;
+                        roundTime = 0f;
                         coinAvaible = false;
                         gameOver = false;
                     }
@@ -285,10 +341,10 @@ public class GameView : View
 
         paint.Color = new Color(255, 255, 255);
 
-        if (playerSprite != null)
+        if (playerSprite != null && !playerDeathBlink)
         {
-            glowPaint.SetShader(new RadialGradient(playerX, playerY, playerRadius + 30, new Color(0, 170, 170), Color.Transparent, Shader.TileMode.Clamp!));
-            canvas.DrawCircle(playerX, playerY, playerRadius + 30, glowPaint);
+            glowPaint.SetShader(new RadialGradient(playerX, playerY, playerRadius + playerGlowSize, rainbow, Color.Transparent, Shader.TileMode.Clamp!));
+            canvas.DrawCircle(playerX, playerY, playerRadius + playerGlowSize, glowPaint);
 
             var rect = new RectF(playerX - playerRadius, playerY - playerRadius, playerX + playerRadius, playerY + playerRadius);
             canvas.DrawBitmap(playerSprite, null, rect, paint);
@@ -305,13 +361,16 @@ public class GameView : View
 
         if (coinSprite != null)
         {
-            var rect = new RectF(currentCoinX - coinRadius, currentCoinY - coinRadius, currentCoinX + coinRadius, currentCoinY + coinRadius);
+            var rect = new RectF(currentCoinX - coinRadius * coinWidthScale, currentCoinY - coinRadius, currentCoinX + coinRadius * coinWidthScale, currentCoinY + coinRadius);
             canvas.DrawBitmap(coinSprite, null, rect, paint);
         }
 
         paint.Color = new Color(255, 255, 255);
         paint.TextAlign = Paint.Align.Left;
         canvas.DrawText($"Coins collected: {coinsCollected}", 10, 10 - paint.Ascent(), paint);
+        paint.Color = new Color(255, 255, 255);
+        paint.TextAlign = Paint.Align.Left;
+        canvas.DrawText($"Time: {(int)roundTime}s", 10, 80 - paint.Ascent(), paint);
 
         if (gameOver)
         {
