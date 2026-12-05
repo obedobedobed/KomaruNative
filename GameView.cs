@@ -50,6 +50,7 @@ public class GameView : View
     private float currentCoinY;
     private bool coinAvaible = false;
     private float coinRadius = 40f;
+    private Bitmap? coinSprite;
 
     private Color rainbow;
     private Stopwatch time;
@@ -58,11 +59,13 @@ public class GameView : View
     private bool pause = false;
     private bool viewPause = false;
 
-    private readonly Paint paint = new()
+    private readonly Paint paint = new Paint()
     {
         AntiAlias = true,
         TextSize = 60
     };
+
+    private readonly Paint glowPaint = new Paint();
 
     public GameView(Context context) : base(context)
     {
@@ -71,6 +74,7 @@ public class GameView : View
 
         playerSprite = BitmapFactory.DecodeResource(Resources, Resource.Drawable.player);
         enemySprite = BitmapFactory.DecodeResource(Resources, Resource.Drawable.enemy);
+        coinSprite = BitmapFactory.DecodeResource(Resources, Resource.Drawable.coin);
     }
 
     private void Update()
@@ -283,18 +287,27 @@ public class GameView : View
 
         if (playerSprite != null)
         {
+            glowPaint.SetShader(new RadialGradient(playerX, playerY, playerRadius + 30, new Color(0, 170, 170), Color.Transparent, Shader.TileMode.Clamp!));
+            canvas.DrawCircle(playerX, playerY, playerRadius + 30, glowPaint);
+
             var rect = new RectF(playerX - playerRadius, playerY - playerRadius, playerX + playerRadius, playerY + playerRadius);
             canvas.DrawBitmap(playerSprite, null, rect, paint);
         }
 
         if (enemySprite != null)
         {
+            glowPaint.SetShader(new RadialGradient(enemyX, enemyY, enemyRadius + 30, new Color(170, 0, 0), Color.Transparent, Shader.TileMode.Clamp!));
+            canvas.DrawCircle(enemyX, enemyY, enemyRadius + 30, glowPaint);
+
             var rect = new RectF(enemyX - enemyRadius, enemyY - enemyRadius, enemyX + enemyRadius, enemyY + enemyRadius);
             canvas.DrawBitmap(enemySprite, null, rect, paint);
         }
 
-        paint.Color = new Color(255, 255, 0);
-        canvas.DrawCircle(currentCoinX, currentCoinY, coinRadius, paint);
+        if (coinSprite != null)
+        {
+            var rect = new RectF(currentCoinX - coinRadius, currentCoinY - coinRadius, currentCoinX + coinRadius, currentCoinY + coinRadius);
+            canvas.DrawBitmap(coinSprite, null, rect, paint);
+        }
 
         paint.Color = new Color(255, 255, 255);
         paint.TextAlign = Paint.Align.Left;
@@ -333,16 +346,16 @@ public class GameView : View
 
         if (!gameOver && !pause)
         {
-            paint.Color = new Color(0, 51, 179);
+            paint.Color = new Color(0, 51, 179, 200);
             canvas.DrawRoundRect(pauseButtonLeft, pauseButtonTop, pauseButtonRight, pauseButtonBottom, 50, 50, paint);
             paint.Color = new Color(255, 255, 255);
             paint.TextAlign = Paint.Align.Center;
             float textSizeDefault = paint.TextSize;
             paint.TextSize = 120;
             var pauseButtonTextBounds = new Rect();
-            paint.GetTextBounds("||", 0, "||".Length, pauseButtonTextBounds);
-            canvas.DrawText("||", Width - PAUSE_BUTTON_BOUNDS_OFFSET - PAUSE_BUTTON_SIZE_X / 2,
-                PAUSE_BUTTON_BOUNDS_OFFSET + PAUSE_BUTTON_SIZE_Y / 2 + pauseButtonTextBounds.Height() / 2 - 10, paint);
+            paint.GetTextBounds("| |", 0, "| |".Length, pauseButtonTextBounds);
+            canvas.DrawText("| |", Width - PAUSE_BUTTON_BOUNDS_OFFSET - PAUSE_BUTTON_SIZE_X / 2,
+                PAUSE_BUTTON_BOUNDS_OFFSET + PAUSE_BUTTON_SIZE_Y / 2 + pauseButtonTextBounds.Height() / 2 - 12, paint);
             paint.TextSize = textSizeDefault;
         }
 
